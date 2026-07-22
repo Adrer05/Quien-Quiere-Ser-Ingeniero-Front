@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../api/client';
 import type { ApiResponse } from '../../types';
@@ -21,6 +22,7 @@ const ALL_TABS: { key: Tab; label: string }[] = [
 ];
 
 export default function AdminPage() {
+  const navigate = useNavigate();
   const { user } = useAuth();
 
   const [activeTab, setActiveTab] = useState<Tab>('asignaturas');
@@ -46,6 +48,9 @@ export default function AdminPage() {
   const [temas, setTemas] = useState<Tema[]>([]);
   const [newTema, setNewTema] = useState('');
   const [temaSubjectId, setTemaSubjectId] = useState('');
+  const [temaCarreraId, setTemaCarreraId] = useState('');
+  const [temaSemestreId, setTemaSemestreId] = useState('');
+  const [asignaturaCarreraId, setAsignaturaCarreraId] = useState('');
 
   // Preguntas
   const [preguntas, setPreguntas] = useState<Pregunta[]>([]);
@@ -133,12 +138,18 @@ export default function AdminPage() {
         const a = item as Asignatura;
         setNewAsignatura(a.name);
         setAsignaturaSemestreId(a.semester?.id || '');
+        const sem = semestres.find(s => s.id === a.semester?.id);
+        setAsignaturaCarreraId(sem?.career?.id || '');
         break;
       }
       case 'temas': {
         const t = item as Tema;
         setNewTema(t.name);
         setTemaSubjectId(t.subject?.id || '');
+        const subj = asignaturas.find(a => a.id === t.subject?.id);
+        const sem = semestres.find(s => s.id === subj?.semester?.id);
+        setTemaSemestreId(subj?.semester?.id || '');
+        setTemaCarreraId(sem?.career?.id || '');
         break;
       }
       case 'preguntas': {
@@ -148,6 +159,18 @@ export default function AdminPage() {
           topicId: q.topic?.id || '',
           difficultyId: q.difficulty?.id || '',
         });
+        const topic = temas.find(t => t.id === q.topic?.id);
+        const subj = asignaturas.find(a => a.id === topic?.subject?.id);
+        const sem = semestres.find(s => s.id === subj?.semester?.id);
+        setQCarreraId(sem?.career?.id || '');
+        setQSemestreId(subj?.semester?.id || '');
+        setQAsignaturaId(topic?.subject?.id || '');
+        api.get(`/questions/${q.id}`).then(res => {
+          const full = res.data;
+          if (full.answer && full.answer.length === 4) {
+            setAnswers(full.answer.map((a: any) => ({ statement: a.statement, isCorrect: a.isCorrect })));
+          }
+        }).catch(() => {});
         break;
       }
     }
@@ -160,8 +183,11 @@ export default function AdminPage() {
     setNewSemestreCarreraId('');
     setNewAsignatura('');
     setAsignaturaSemestreId('');
+    setAsignaturaCarreraId('');
     setNewTema('');
     setTemaSubjectId('');
+    setTemaCarreraId('');
+    setTemaSemestreId('');
     setFormPregunta({ statement: '', topicId: '', difficultyId: '' });
     setAnswers([
       { statement: '', isCorrect: false },
@@ -319,32 +345,41 @@ export default function AdminPage() {
   return (
     <div className="px-6 py-8 md:px-10">
       <div className="max-w-4xl mx-auto">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h2 className="text-xl font-bold text-text-primary">Administración</h2>
-            <p className="text-sm text-text-muted mt-0.5">
-              Gestiona carreras, semestres, asignaturas, temas y preguntas
-            </p>
+        <div className="bg-white rounded-xl border border-surface-border shadow-card px-6 py-4 mb-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-start gap-3">
+              <button
+                onClick={() => navigate('/')}
+                className="p-2 rounded-lg hover:bg-surface-muted transition-colors mt-0.5"
+              >
+                <svg className="w-5 h-5 text-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+              </button>
+              <div>
+                <h2 className="text-xl font-bold text-text-primary">Administración</h2>
+              </div>
+            </div>
+            {canCreate(activeTab) && (
+              <button
+                onClick={() => {
+                  if (showForm) {
+                    setShowForm(false);
+                    setEditingId(null);
+                    resetFormFields();
+                  } else {
+                    setShowForm(true);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 bg-primary text-white text-sm font-semibold px-4 py-2 rounded-lg hover:bg-primary-hover transition-colors"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                {showForm ? 'Cancelar' : editingId ? 'Editando...' : 'Nuevo'}
+              </button>
+            )}
           </div>
-          {canCreate(activeTab) && (
-            <button
-              onClick={() => {
-                if (showForm) {
-                  setShowForm(false);
-                  setEditingId(null);
-                  resetFormFields();
-                } else {
-                  setShowForm(true);
-                }
-              }}
-              className="inline-flex items-center gap-1.5 bg-primary text-white text-sm font-semibold px-4 py-2 rounded-lg hover:bg-primary-hover transition-colors"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-              {showForm ? 'Cancelar' : editingId ? 'Editando...' : 'Nuevo'}
-            </button>
-          )}
         </div>
 
         {msg && (
@@ -358,7 +393,7 @@ export default function AdminPage() {
         )}
 
         {/* Tabs */}
-        <div className="flex gap-1 mb-6 border-b border-surface-border overflow-x-auto">
+        <div className="flex gap-1 mb-6 border-b rounded-xl border border-surface-border bg-white border-surface-border">
           {ALL_TABS.map(tab => (
             <button
               key={tab.key}
@@ -437,6 +472,33 @@ export default function AdminPage() {
             {activeTab === 'asignaturas' && (
               <>
                 <div>
+                  <label className="block text-sm font-medium text-text-secondary mb-1.5">Carrera</label>
+                  <select
+                    value={asignaturaCarreraId}
+                    onChange={e => { setAsignaturaCarreraId(e.target.value); setAsignaturaSemestreId(''); }}
+                    className="w-full border border-surface-border rounded-lg px-4 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-blue-50"
+                    required
+                  >
+                    <option value="">Seleccionar carrera...</option>
+                    {carreras.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-text-secondary mb-1.5">Semestre</label>
+                  <select
+                    value={asignaturaSemestreId}
+                    onChange={e => setAsignaturaSemestreId(e.target.value)}
+                    className="w-full border border-surface-border rounded-lg px-4 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-blue-50"
+                    disabled={!asignaturaCarreraId}
+                    required
+                  >
+                    <option value="">Seleccionar semestre...</option>
+                    {semestres.filter(s => s.career?.id === asignaturaCarreraId).map(s => (
+                      <option key={s.id} value={s.id}>Semestre {s.careerNumber}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
                   <label className="block text-sm font-medium text-text-secondary mb-1.5">Nombre de la asignatura</label>
                   <input
                     type="text"
@@ -447,33 +509,51 @@ export default function AdminPage() {
                     required
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-text-secondary mb-1.5">Semestre</label>
-                  <select
-                    value={asignaturaSemestreId}
-                    onChange={e => setAsignaturaSemestreId(e.target.value)}
-                    className="w-full border border-surface-border rounded-lg px-4 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-blue-50"
-                    required
-                  >
-                    <option value="">Seleccionar semestre...</option>
-                    {semestres.map(s => <option key={s.id} value={s.id}>Semestre {s.careerNumber}</option>)}
-                  </select>
-                </div>
               </>
             )}
 
             {activeTab === 'temas' && (
               <>
                 <div>
+                  <label className="block text-sm font-medium text-text-secondary mb-1.5">Carrera</label>
+                  <select
+                    value={temaCarreraId}
+                    onChange={e => { setTemaCarreraId(e.target.value); setTemaSemestreId(''); setTemaSubjectId(''); }}
+                    className="w-full border border-surface-border rounded-lg px-4 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-blue-50"
+                    required
+                  >
+                    <option value="">Seleccionar carrera...</option>
+                    {carreras.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-text-secondary mb-1.5">Semestre</label>
+                  <select
+                    value={temaSemestreId}
+                    onChange={e => { setTemaSemestreId(e.target.value); setTemaSubjectId(''); }}
+                    className="w-full border border-surface-border rounded-lg px-4 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-blue-50"
+                    disabled={!temaCarreraId}
+                    required
+                  >
+                    <option value="">Seleccionar semestre...</option>
+                    {semestres.filter(s => s.career?.id === temaCarreraId).map(s => (
+                      <option key={s.id} value={s.id}>Semestre {s.careerNumber}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
                   <label className="block text-sm font-medium text-text-secondary mb-1.5">Asignatura</label>
                   <select
                     value={temaSubjectId}
                     onChange={e => setTemaSubjectId(e.target.value)}
                     className="w-full border border-surface-border rounded-lg px-4 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-blue-50"
+                    disabled={!temaSemestreId}
                     required
                   >
                     <option value="">Seleccionar asignatura...</option>
-                    {asignaturas.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                    {asignaturas.filter(a => a.semester?.id === temaSemestreId).map(a => (
+                      <option key={a.id} value={a.id}>{a.name}</option>
+                    ))}
                   </select>
                 </div>
                 <div>

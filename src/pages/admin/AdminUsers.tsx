@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 
 export default function AdminUsers() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [form, setForm] = useState({
     firstName: '',
@@ -60,7 +62,19 @@ export default function AdminUsers() {
   return (
     <div className="px-6 py-8 md:px-10">
       <div className="max-w-2xl mx-auto">
-        <h2 className="text-xl font-bold text-text-primary mb-6">Registrar Usuario</h2>
+        <div className="bg-white rounded-xl border border-surface-border shadow-card px-6 py-4 mb-6">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => navigate('/admin')}
+              className="p-2 rounded-lg hover:bg-surface-muted transition-colors"
+            >
+              <svg className="w-5 h-5 text-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+              </svg>
+            </button>
+            <h2 className="text-xl font-bold text-text-primary">Registrar Usuario</h2>
+          </div>
+        </div>
         <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-surface-border p-6 shadow-card space-y-4">
           {msg && (
             <div className={`p-3 rounded-lg text-sm ${

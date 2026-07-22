@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import type { ApiResponse } from '../types';
@@ -11,6 +12,7 @@ interface RankingEntry {
 }
 
 export default function RankingPage() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [rankings, setRankings] = useState<RankingEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -35,19 +37,30 @@ export default function RankingPage() {
   return (
     <div className="px-6 py-8 md:px-10">
       <div className="max-w-4xl mx-auto">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-bold text-text-primary">Ranking Global</h2>
-          <div className="flex gap-2">
-            <button
-              onClick={() => { setFilter('general'); setPage(1); }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                filter === 'general'
-                  ? 'bg-primary-light text-primary'
-                  : 'bg-white border border-surface-border text-text-secondary hover:bg-surface'
-              }`}
-            >
-              General
-            </button>
+        <div className="bg-white rounded-xl border border-surface-border shadow-card px-6 py-4 mb-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => navigate('/')}
+                className="p-2 rounded-lg hover:bg-surface-muted transition-colors"
+              >
+                <svg className="w-5 h-5 text-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+              </button>
+              <h2 className="text-xl font-bold text-text-primary">Ranking Global</h2>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => { setFilter('general'); setPage(1); }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  filter === 'general'
+                    ? 'bg-primary-light text-primary'
+                    : 'bg-white border border-surface-border text-text-secondary hover:bg-surface'
+                }`}
+              >
+                General
+              </button>
             <button
               onClick={() => { setFilter('semanal'); setPage(1); }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
@@ -59,6 +72,7 @@ export default function RankingPage() {
               Semanal
             </button>
           </div>
+        </div>
         </div>
 
         {error && (

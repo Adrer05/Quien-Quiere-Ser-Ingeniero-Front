@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-sans: 'Lato', system-ui, sans-serif;
 
   --color-primary: #2563eb;
   --color-primary-hover: #1d4ed8;
@@ -34,6 +34,7 @@
 
 body {
   margin: 0;
+  font-size: 17px;
   background: var(--color-surface);
   color: var(--color-text-primary);
   -webkit-font-smoothing: antialiased;

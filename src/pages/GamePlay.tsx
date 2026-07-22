@@ -19,34 +19,70 @@ export default function GamePlay() {
   const [timeLeft, setTimeLeft] = useState(TIME_LIMIT_MS);
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const submitting = useRef(false);
+
+  const stopTimer = useCallback(() => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  const [pointsGained, setPointsGained] = useState(0);
+
+  const submitAnswer = useCallback(async (answerId: string) => {
+    if (!id || !question || submitting.current) return;
+    submitting.current = true;
+    stopTimer();
+    try {
+      const res = await api.post<AnswerResponse>(`/games/${id}/answer`, {
+        questionId: question.questionId,
+        answerId,
+      });
+      setPointsGained(res.data.scoreObtained - score);
+      setFeedback(res.data);
+      setScore(res.data.scoreObtained);
+      if (res.data.gameStatus !== 'in_progress') {
+        setTimeout(() => setGameOver(true), 2000);
+      }
+    } catch {
+      setError('Error al enviar respuesta');
+    } finally {
+      submitting.current = false;
+    }
+  }, [id, question, score, stopTimer]);
+
+  const handleTimeUp = useCallback(() => {
+    stopTimer();
+    submitAnswer(crypto.randomUUID());
+  }, [submitAnswer, stopTimer]);
 
   const loadQuestion = useCallback(async () => {
     if (!id) return;
+    stopTimer();
     setLoading(true);
-    setSelectedAnswerId(null);
-    setFeedback(null);
     try {
       const res = await api.get<CurrentQuestion>(`/games/${id}/current-question`);
       const q = res.data;
       setQuestion(q);
       setTimeLeft(q.timeRemainingMs);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al cargar la pregunta';
-      setError(msg);
+      setSelectedAnswerId(null);
+      setFeedback(null);
+    } catch {
+      setError('Error al cargar la pregunta');
       setGameOver(true);
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, stopTimer]);
 
   useEffect(() => {
     loadQuestion();
-  }, [loadQuestion]);
+    return () => stopTimer();
+  }, [loadQuestion, stopTimer]);
 
-  // Timer countdown
   useEffect(() => {
-    if (!question || feedback || gameOver) return;
+    if (!question || feedback || gameOver || loading) return;
     timerRef.current = setInterval(() => {
       setTimeLeft((prev) => {
         const next = prev - 100;
@@ -58,60 +94,26 @@ export default function GamePlay() {
         return next;
       });
     }, 100);
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [question, feedback, gameOver]);
+    return stopTimer;
+  }, [question, feedback, gameOver, loading, handleTimeUp, stopTimer]);
 
-  const handleTimeUp = () => {
-    if (!id || !question) return;
-    api
-      .post<AnswerResponse>(`/games/${id}/answer`, {
-        questionId: question.questionId,
-        answerId: crypto.randomUUID(),
-      })
-      .then((res) => {
-        setFeedback(res.data);
-        setScore(res.data.scoreObtained);
-        if (res.data.gameStatus !== 'in_progress') {
-          setGameOver(true);
-        }
-      })
-      .catch(() => {});
-  };
-
-  const handleConfirm = async () => {
-    if (!id || !question || !selectedAnswerId || feedback) return;
-    if (timerRef.current) clearInterval(timerRef.current);
-    try {
-      const res = await api.post<AnswerResponse>(`/games/${id}/answer`, {
-        questionId: question.questionId,
-        answerId: selectedAnswerId,
-      });
-      setFeedback(res.data);
-      setScore(res.data.scoreObtained);
-      if (res.data.gameStatus !== 'in_progress') {
-        feedbackTimerRef.current = setTimeout(() => setGameOver(true), 2000);
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al enviar respuesta';
-      setError(msg);
-    }
+  const handleAnswerClick = (answerId: string) => {
+    if (feedback || submitting.current) return;
+    setSelectedAnswerId(answerId);
+    submitAnswer(answerId);
   };
 
   const handleNext = () => {
     if (!question) return;
-    const answeredCount = question.questionOrder;
-    if (answeredCount < question.totalQuestions) {
+    if (question.questionOrder < question.totalQuestions) {
       loadQuestion();
     } else {
       navigate(`/game/result/${id}`, { replace: true });
     }
   };
 
-  const progressPercent = question ? (timeLeft / TIME_LIMIT_MS) * 100 : 0;
   const timerSeconds = Math.ceil(timeLeft / 1000);
+  const progressPercent = (timeLeft / TIME_LIMIT_MS) * 100;
 
   if (error && gameOver) {
     return (
@@ -129,7 +131,7 @@ export default function GamePlay() {
     );
   }
 
-  if (gameOver) {
+  if (gameOver && !feedback) {
     return (
       <div className="px-6 py-8 md:px-10">
         <div className="max-w-2xl mx-auto text-center">
@@ -182,25 +184,25 @@ export default function GamePlay() {
       </div>
 
       <div className="max-w-3xl mx-auto px-4 py-6 md:px-8">
-        {/* Timer */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-text-secondary">Tiempo restante</span>
-            <span className={`text-sm font-semibold ${timerSeconds <= 5 ? 'text-error' : 'text-text-primary'}`}>
-              {timerSeconds}s
-            </span>
+        {!feedback && (
+          <div className="mb-6">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-medium text-text-secondary">Tiempo restante</span>
+              <span className={`text-sm font-semibold ${timerSeconds <= 5 ? 'text-error' : 'text-text-primary'}`}>
+                {timerSeconds}s
+              </span>
+            </div>
+            <div className="w-full h-1.5 bg-surface-border rounded-full overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-100 ${
+                  timerSeconds <= 5 ? 'bg-error' : 'bg-primary'
+                }`}
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
           </div>
-          <div className="w-full h-1.5 bg-surface-border rounded-full overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-100 ${
-                timerSeconds <= 5 ? 'bg-error' : 'bg-primary'
-              }`}
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-        </div>
+        )}
 
-        {/* Question card */}
         <div className="bg-white rounded-xl border border-surface-border p-6 shadow-card">
           <div className="flex items-start gap-3 mb-5">
             <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-primary-light text-primary text-xs font-bold shrink-0">
@@ -243,7 +245,7 @@ export default function GamePlay() {
               return (
                 <div
                   key={a.id}
-                  onClick={() => !feedback && setSelectedAnswerId(a.id)}
+                  onClick={() => handleAnswerClick(a.id)}
                   className={`flex items-center p-3.5 rounded-lg cursor-pointer transition-colors ${borderClass}`}
                 >
                   <div className={`w-4 h-4 rounded-full mr-3 shrink-0 flex items-center justify-center ${dotClass}`}>
@@ -276,68 +278,21 @@ export default function GamePlay() {
             })}
           </div>
 
-          {/* Feedback */}
           {feedback && (
             <div className="mt-5 space-y-4">
-              <div className={`p-4 rounded-lg border ${
-                feedback.isCorrect
-                  ? 'bg-success-light border-green-200'
-                  : 'bg-error-light border-red-200'
+              <p className={`text-sm font-bold text-center ${
+                feedback.isCorrect ? 'text-success-dark' : 'text-error-dark'
               }`}>
-                <div className="flex items-center gap-3">
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
-                    feedback.isCorrect ? 'bg-success' : 'bg-error'
-                  }`}>
-                    {feedback.isCorrect ? (
-                      <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                    ) : (
-                      <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                      </svg>
-                    )}
-                  </div>
-                  <div>
-                    <p className={`text-sm font-bold ${
-                      feedback.isCorrect ? 'text-success-dark' : 'text-error-dark'
-                    }`}>
-                      {feedback.isCorrect ? '¡Correcto!' : 'Incorrecto'}
-                    </p>
-                    {feedback.isCorrect && (
-                      <p className="text-xs text-success-dark/70">+ puntos</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {feedback.explanation && (
-                <div className="bg-surface border border-surface-border rounded-lg p-4">
-                  <p className="text-[10px] font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                    Explicación
-                  </p>
-                  <p className="text-sm text-text-secondary leading-relaxed">{feedback.explanation}</p>
-                </div>
-              )}
+                {feedback.isCorrect ? 'Correcto!' : 'Incorrecto'}
+                {feedback.isCorrect && <span className="ml-1 font-normal">+{pointsGained}pts</span>}
+              </p>
+              <button
+                onClick={handleNext}
+                className="w-full bg-primary text-white font-semibold py-2.5 rounded-lg hover:bg-primary-hover transition-colors text-sm"
+              >
+                {question.questionOrder < question.totalQuestions ? 'Siguiente Pregunta' : 'Ver Resultados'}
+              </button>
             </div>
-          )}
-
-          {/* Buttons */}
-          {!feedback ? (
-            <button
-              onClick={handleConfirm}
-              disabled={!selectedAnswerId}
-              className="w-full mt-5 bg-primary text-white font-semibold py-2.5 rounded-lg hover:bg-primary-hover transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Confirmar Respuesta
-            </button>
-          ) : (
-            <button
-              onClick={handleNext}
-              className="w-full mt-5 bg-primary text-white font-semibold py-2.5 rounded-lg hover:bg-primary-hover transition-colors text-sm"
-            >
-              {question.questionOrder < question.totalQuestions ? 'Siguiente Pregunta' : 'Ver Resultados'}
-            </button>
           )}
         </div>
       </div>

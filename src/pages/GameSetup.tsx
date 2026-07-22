@@ -86,7 +86,8 @@ export default function GameSetup() {
       const res = await api.post('/games/start', { topicId: temaId, difficultyId });
       navigate(`/game/play/${res.data.gameId}`);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al iniciar la partida';
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      const msg = axiosErr?.response?.data?.message || (err instanceof Error ? err.message : 'Error al iniciar la partida');
       setError(msg);
     } finally {
       setSaving(false);
@@ -109,16 +110,18 @@ export default function GameSetup() {
   return (
     <div className="px-6 py-8 md:px-10">
       <div className="max-w-2xl mx-auto">
-        <div className="flex items-center gap-3 mb-6">
-          <button
-            onClick={() => navigate('/')}
-            className="p-2 rounded-lg hover:bg-surface-muted transition-colors"
-          >
-            <svg className="w-5 h-5 text-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-            </svg>
-          </button>
-          <h2 className="text-xl font-bold text-text-primary">Nueva Partida</h2>
+        <div className="bg-white rounded-xl border border-surface-border shadow-card px-6 py-4 mb-6">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => navigate('/')}
+              className="p-2 rounded-lg hover:bg-surface-muted transition-colors"
+            >
+              <svg className="w-5 h-5 text-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+              </svg>
+            </button>
+            <h2 className="text-xl font-bold text-text-primary">Nueva Partida</h2>
+          </div>
         </div>
 
         <form onSubmit={handleStart} className="bg-white rounded-xl border border-surface-border p-6 shadow-card space-y-4">
@@ -186,7 +189,7 @@ export default function GameSetup() {
           <div>
             <label className="block text-sm font-medium text-text-secondary mb-1.5">Dificultad</label>
             <div className="grid grid-cols-3 gap-3">
-              {difficulties.filter(d => d.name !== 'INTERMEDIO').map(d => (
+              {difficulties.filter(d => d.name !== 'INTERMEDIO').sort((a, b) => { const order = ['FACIL','MEDIO','DIFICIL']; return order.indexOf(a.name) - order.indexOf(b.name); }).map(d => (
                 <label
                   key={d.id}
                   className={`flex items-center justify-center px-4 py-3 border rounded-lg cursor-pointer transition-colors text-sm font-medium ${

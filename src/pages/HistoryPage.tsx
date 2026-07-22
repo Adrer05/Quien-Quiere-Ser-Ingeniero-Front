@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../api/client';
 import type { ApiResponse } from '../types';
 
@@ -12,6 +13,7 @@ interface GameEntry {
 }
 
 export default function HistoryPage() {
+  const navigate = useNavigate();
   const [games, setGames] = useState<GameEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -38,7 +40,19 @@ export default function HistoryPage() {
   return (
     <div className="px-6 py-8 md:px-10">
       <div className="max-w-4xl mx-auto">
-        <h2 className="text-xl font-bold text-text-primary mb-6">Historial de Partidas</h2>
+        <div className="bg-white rounded-xl border border-surface-border shadow-card px-6 py-4 mb-6">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => navigate('/')}
+              className="p-2 rounded-lg hover:bg-surface-muted transition-colors"
+            >
+              <svg className="w-5 h-5 text-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+              </svg>
+            </button>
+            <h2 className="text-xl font-bold text-text-primary">Historial de Partidas</h2>
+          </div>
+        </div>
 
         {error && (
           <div className="p-3 bg-error-light border border-red-200 rounded-lg text-sm text-error-dark mb-4">

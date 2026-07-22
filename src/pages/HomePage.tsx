@@ -76,11 +76,7 @@ export default function HomePage() {
               </h2>
               <p className="mt-1 text-sm text-text-muted">Selecciona una opción para comenzar</p>
             </div>
-            <div className="hidden sm:flex items-center gap-3">
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-900/50 text-blue-300">
-                {user?.rol}
-              </span>
-            </div>
+
           </div>
         </div>
       </div>
