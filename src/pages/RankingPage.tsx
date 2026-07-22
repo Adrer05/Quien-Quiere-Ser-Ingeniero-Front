@@ -28,7 +28,7 @@ export default function RankingPage() {
         setRankings(res.data.data || []);
         setTotalPages(res.data.meta?.lastPage || 1);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : 'Error al cargar ranking'))
+      .catch((err) => setError(err?.response?.data?.message || 'Error al cargar ranking'))
       .finally(() => setLoading(false));
   }, [page, filter]);
 

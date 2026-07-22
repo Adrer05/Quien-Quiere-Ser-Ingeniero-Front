@@ -14,7 +14,7 @@ export default function GameResult() {
     if (!id) return;
     api.get<GameResultType>(`/games/${id}/result`)
       .then((res) => setResult(res.data))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Error al cargar resultados'))
+      .catch((err) => setError(err?.response?.data?.message || 'Error al cargar resultados'))
       .finally(() => setLoading(false));
   }, [id]);
 

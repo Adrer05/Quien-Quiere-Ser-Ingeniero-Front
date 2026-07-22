@@ -6,8 +6,8 @@ import type { ApiResponse } from '../../types';
 
 interface Carrera { id: string; name: string; careerCode: number; }
 interface Semestre { id: string; careerNumber: number; career?: { id: string; name: string; }; }
-interface Asignatura { id: string; name: string; semester?: { id: string; }; }
-interface Tema { id: string; name: string; subject?: { id: string; }; }
+interface Asignatura { id: string; name: string; semester?: { id: string; careerNumber: number; career?: { id: string; name: string; }; }; }
+interface Tema { id: string; name: string; subject?: { id: string; name: string; }; }
 interface Pregunta { id: string; statement: string; topic?: { id: string; name: string; }; difficulty?: { id: string; name: string; }; }
 interface Difficulty { id: string; name: string; }
 
@@ -278,8 +278,8 @@ export default function AdminPage() {
       setEditingId(null);
       loadAll();
       setShowForm(false);
-    } catch (err: unknown) {
-      setMsg(err instanceof Error ? err.message : 'Error al guardar');
+    } catch (err: any) {
+      setMsg(err?.response?.data?.message || 'Error al guardar');
     } finally {
       setSaving(false);
     }
@@ -714,6 +714,26 @@ export default function AdminPage() {
                     <p className="text-sm font-medium text-text-primary truncate">{itemLabel(item)}</p>
                     {activeTab === 'carreras' && (
                       <p className="text-xs text-text-muted">Código: {(item as Carrera).careerCode}</p>
+                    )}
+                    {activeTab === 'semestres' && (
+                      <p className="text-xs text-text-muted">
+                        {(item as Semestre).career?.name || 'Sin carrera'}
+                      </p>
+                    )}
+                    {activeTab === 'asignaturas' && (
+                      <p className="text-xs text-text-muted">
+                        {(() => {
+                          const sem = (item as Asignatura).semester;
+                          return sem
+                            ? `Semestre ${sem.careerNumber}${sem.career ? ` · ${sem.career.name}` : ''}`
+                            : 'Sin semestre';
+                        })()}
+                      </p>
+                    )}
+                    {activeTab === 'temas' && (
+                      <p className="text-xs text-text-muted">
+                        {(item as Tema).subject?.name || 'Sin asignatura'}
+                      </p>
                     )}
                     {activeTab === 'preguntas' && (
                       <p className="text-xs text-text-muted">

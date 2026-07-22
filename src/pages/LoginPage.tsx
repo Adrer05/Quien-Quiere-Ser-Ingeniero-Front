@@ -18,8 +18,8 @@ export default function LoginPage() {
     try {
       await login(form);
       navigate('/dashboard', { replace: true });
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al iniciar sesión';
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Error al iniciar sesión';
       setError(msg);
     } finally {
       setLoading(false);

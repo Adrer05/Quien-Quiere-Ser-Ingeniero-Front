@@ -40,8 +40,8 @@ export default function AdminUsers() {
       setMsg(res.data.message || 'Usuario creado exitosamente');
       setMsgType('success');
       setForm({ firstName: '', lastName: '', userName: '', email: '', password: '', rolId: '' });
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al crear usuario';
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Error al crear usuario';
       setMsg(msg);
       setMsgType('error');
     } finally {

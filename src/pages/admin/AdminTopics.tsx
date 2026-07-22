@@ -76,8 +76,8 @@ export default function AdminTopics() {
       setEditingId(null);
       loadData();
       setShowForm(false);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al guardar';
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Error al guardar';
       setMsg(msg);
       setMsgType('error');
     } finally {

@@ -27,7 +27,7 @@ export default function HistoryPage() {
         setGames(res.data.data || []);
         setTotalPages(res.data.meta?.lastPage || 1);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : 'Error al cargar historial'))
+      .catch((err) => setError(err?.response?.data?.message || 'Error al cargar historial'))
       .finally(() => setLoading(false));
   }, [page]);
 
