@@ -32,7 +32,7 @@ export default function LoginPage() {
       <div className="relative w-full max-w-sm">
         <div className="bg-white/95 backdrop-blur-sm rounded-xl border border-surface-border p-8 shadow-card">
         <div className="text-center mb-6">
-          <img src="/logo.png" alt="QQSI" className="w-48 h-48 rounded-xl mx-auto object-contain" />
+          <img src="/logo.png" alt="QQSI" className="w-30 h-30 rounded-xl mx-auto object-contain" />
           <h2 className="text-xl font-bold text-text-primary">¿Quien Quiere Ser Ingeniero?</h2>
           <p className="text-sm text-text-secondary mt-1">Inicia sesión para continuar</p>
         </div>

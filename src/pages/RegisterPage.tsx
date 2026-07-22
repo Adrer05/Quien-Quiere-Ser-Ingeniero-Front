@@ -42,11 +42,11 @@ export default function RegisterPage() {
     <div className="fixed inset-0 bg-cover bg-center flex items-center justify-center" style={{ backgroundImage: "url('/login-bg.jpg')" }}>
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
       <div className="relative w-full max-w-sm">
-        <div className="bg-white/95 backdrop-blur-sm rounded-xl border border-surface-border p-8 shadow-card">
-          <div className="text-center mb-6">
-            <img src="/logo.png" alt="QQSI" className="w-48 h-48 rounded-xl mx-auto object-contain" />
+        <div className="bg-white/95 backdrop-blur-sm rounded-xl border border-surface-border py-2 px-5 shadow-card">
+          <div className="text-center mb-2">
+            <img src="/logo.png" alt="QQSI" className="w-30 h-30 rounded-xl mx-auto object-contain" />
             <h2 className="text-xl font-bold text-text-primary">Crear Cuenta</h2>
-            <p className="text-sm text-text-secondary mt-1">Regístrate para empezar a jugar</p>
+            <p className="text-sm text-text-secondary ">Regístrate para empezar a jugar</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -151,7 +151,7 @@ export default function RegisterPage() {
             </button>
           </form>
 
-          <p className="text-center mt-6 text-sm text-text-secondary">
+          <p className="text-center mt-2 text-sm text-text-secondary">
             ¿Ya tienes cuenta?{' '}
             <Link to="/login" className="text-primary font-medium hover:underline">
               Inicia sesión
