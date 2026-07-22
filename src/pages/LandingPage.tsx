@@ -79,11 +79,7 @@ export default function LandingPage() {
 
       {/* Footer */}
       <div className="border-t border-surface-border py-6">
-        <div className="max-w-5xl mx-auto px-6 md:px-10 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <img src="/logo.png" alt="QQSI" className="w-12 h-12 rounded object-contain" />
-            <span className="text-sm font-medium text-text-primary">QQSI</span>
-          </div>
+        <div className="max-w-5xl mx-auto px-6 md:px-10 flex items-center justify-center">
           <p className="text-xs text-text-muted">© 2026 — Quiz Game</p>
         </div>
       </div>
