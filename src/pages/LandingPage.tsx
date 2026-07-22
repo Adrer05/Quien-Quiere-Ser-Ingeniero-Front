@@ -80,7 +80,7 @@ export default function LandingPage() {
       {/* Footer */}
       <div className="border-t border-surface-border py-6">
         <div className="max-w-5xl mx-auto px-6 md:px-10 flex items-center justify-center">
-          <p className="text-xs text-text-muted">© 2026 — Quiz Game</p>
+          <p className="text-xs text-text-muted">© 2026 — QQSI</p>
         </div>
       </div>
     </div>
